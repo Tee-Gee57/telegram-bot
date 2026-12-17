@@ -1229,6 +1229,7 @@ Configuration (see `.env.example`):
 - `HEALTH_HOST` — bind address (default `127.0.0.1`; set to `0.0.0.0` for Docker)
 - `HEALTH_PORT` — TCP port (default `8787`; `0` disables)
 - `HEALTH_STALE_MS` — degraded if no successful poll within this window after the first success (default `90000`; `0` disables)
+- `CONSECUTIVE_FAILURE_EXIT_THRESHOLD` — consecutive full poll cycles where every RPC target fails before cursor flush and exit with `EXIT_RPC_PERSISTENT` (code `3`; default `5`; minimum `1`). Any successful target scan resets the count.
 - `ATOM_FEED_ENABLED` — enable the read-only `GET /atom` feed (default `false`)
 - `ATOM_FEED_MAX_ENTRIES` — maximum decoded events retained for that feed (default `50`, minimum `1`)
 - `ATOM_FEED_SELF_URL` — optional public https URL used as the feed's self link (default unset)
