@@ -38,6 +38,7 @@ import type { MetricsServer } from "./metrics.js";
 import { boundText } from "./status.js";
 import { redactUrl, registerSecrets } from "./redact.js";
 import { createFollowStore } from "./subscriptions/store.js";
+import { forcedSignalExitCode } from "./exitCodes.js";
 
 /**
  * Installed before anything else can throw, so a rejection during startup is
@@ -374,16 +375,13 @@ async function main(): Promise<void> {
    * is still safe for the file itself (write-then-rename), and the cost is a
    * cold-ish resume bounded by the last completed cycle.
    */
-  const shutdown = (signal: string, exitCode = 0) => {
+  const shutdown = (signal: "SIGINT" | "SIGTERM") => {
     if (shuttingDown) {
-      if (signal === "SIGINT" || signal === "SIGTERM") {
-        Logger.warn("shutdown", `[shutdown] ${signal} received again during drain; forcing exit`, {
-          signal,
-          forced: true,
-        });
-        process.exit(signal === "SIGINT" ? 130 : 143);
-      }
-      return;
+      Logger.warn("shutdown", `[shutdown] ${signal} received again during drain; forcing exit`, {
+        signal,
+        forced: true,
+      });
+      process.exit(forcedSignalExitCode(signal));
     }
     shuttingDown = true;
     const isSignal = signal === "SIGINT" || signal === "SIGTERM";
@@ -510,4 +508,3 @@ main().catch((err: unknown) => {
   });
   process.exit(1);
 });
-

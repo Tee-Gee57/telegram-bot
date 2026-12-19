@@ -1420,7 +1420,7 @@ test("shutdown flushes a cursor advanced mid-cycle so a restart does not replay 
   } finally {
     releaseSquad.open();
     poller.stop();
-    await rm(directory, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });
 
@@ -1488,7 +1488,7 @@ test("shutdown drops the rest of an in-flight burst instead of replaying it", as
     console.warn = originalWarn;
     releaseSend.open();
     poller.stop();
-    await rm(directory, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });
 
@@ -1496,7 +1496,6 @@ test("shutdown is bounded by its deadline and never clobbers the cursor file", a
   const directory = await mkdtemp(path.join(os.tmpdir(), "mimir-shutdown-deadline-"));
   const cursorFile = path.join(directory, "cursor.json");
   await writeFile(cursorFile, SHUT_CURSOR_FILE, "utf8");
-  const original = await readFile(cursorFile, "utf8");
 
   const poller = createPoller({
     config: baseConfig({ cursorFile, shutdownTimeoutMs: 9_000 }),
@@ -1506,6 +1505,9 @@ test("shutdown is bounded by its deadline and never clobbers the cursor file", a
 
   try {
     await poller.start();
+    // start() may rewrite a legacy file (target fingerprint binding, #1224);
+    // what shutdown must never do is clobber the file as it stands after start.
+    const original = await readFile(cursorFile, "utf8");
     const startedAt = Date.now();
     const result = await poller.shutdown({ timeoutMs: 80 });
     const elapsed = Date.now() - startedAt;
@@ -1532,7 +1534,7 @@ test("shutdown is bounded by its deadline and never clobbers the cursor file", a
     assert.equal(immediate.flushed, true);
   } finally {
     poller.stop();
-    await rm(directory, { recursive: true, force: true });
+    await rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });
 
